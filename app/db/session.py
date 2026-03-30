@@ -6,7 +6,7 @@ from app.core.config import get_settings
 _settings = get_settings()
 
 engine = create_engine(
-    _settings.DATABASE_URL,
+    _settings.database_url,
     pool_pre_ping=True,
     echo=_settings.DEBUG,
 )

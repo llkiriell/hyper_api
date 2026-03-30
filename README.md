@@ -1,8 +1,8 @@
 # hyper_api
 
-API REST construida con **FastAPI**, **SQLAlchemy 2**, **Alembic** y **PostgreSQL**, con autenticación basada en **PyJWT** y **passlib** (bcrypt), configuración mediante variables de entorno y logging estándar de Python.
+API REST construida con **FastAPI**, **SQLAlchemy 2**, **Alembic** y **PostgreSQL**, con autenticación basada en **PyJWT** y **bcrypt** (hash de contraseñas), configuración mediante variables de entorno y logging estándar de Python.
 
-**Historial del scaffolding y decisiones:** [docs/plan-historial.md](docs/plan-historial.md)
+**Historial del scaffolding y decisiones:** [docs/plan-historial.md](docs/plan-historial.md) · **Tablas auth/RBAC:** [docs/tables-auth-permissions.md](docs/tables-auth-permissions.md) · **Primer usuario y token:** [docs/primer-acceso-api.md](docs/primer-acceso-api.md) · **CORS:** [docs/manual-cors.md](docs/manual-cors.md)
 
 ## Stack
 
@@ -16,8 +16,9 @@ API REST construida con **FastAPI**, **SQLAlchemy 2**, **Alembic** y **PostgreSQ
 | Base de datos | PostgreSQL (driver psycopg 3) |
 | Configuración | pydantic-settings (`.env`) |
 | JWT | PyJWT |
-| Hash de contraseñas | passlib + bcrypt |
+| Hash de contraseñas | bcrypt |
 | Logging | `logging` (stdlib), archivo rotativo + consola |
+| Auth / permisos | Usuarios, roles y permisos (RBAC); JWT en rutas `/api/v1/auth/*` |
 | Python | 3.11+ recomendado |
 
 ## Requisitos previos
@@ -30,23 +31,53 @@ API REST construida con **FastAPI**, **SQLAlchemy 2**, **Alembic** y **PostgreSQ
 
 1. **Clonar o situar el proyecto** en tu máquina y entrar en la raíz del repositorio (`hyper_api/`).
 
-2. **Crear y activar el entorno virtual `localenv`:**
+2. **Crear el entorno virtual `localenv`** (desde la raíz del proyecto):
 
    ```text
    python -m venv localenv
    ```
 
-   Windows (PowerShell o CMD):
+   **Activar el entorno virtual** (el prompt suele mostrar el prefijo `(localenv)`):
+
+   **Windows — PowerShell** (recomendado): estando en la **raíz del proyecto** (`hyper_api\`), el entorno vive en `localenv\` y los scripts en `localenv\Scripts\`.
 
    ```text
-   localenv\Scripts\activate
+   cd C:\ruta\completa\a\hyper_api
+   .\localenv\Scripts\Activate.ps1
    ```
 
-   Linux / macOS:
+   Si prefieres la **ruta absoluta** al script (sustituye la carpeta del proyecto por la tuya):
+
+   ```text
+   & "C:\ruta\completa\a\hyper_api\localenv\Scripts\Activate.ps1"
+   ```
+
+   Si aparece un error de política de ejecución, puedes permitir scripts locales para tu usuario con:
+
+   ```text
+   Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+   ```
+
+   **Windows — Símbolo del sistema (CMD):** mis paths bajo `localenv\Scripts\`:
+
+   ```text
+   cd C:\ruta\completa\a\hyper_api
+   localenv\Scripts\activate.bat
+   ```
+
+   Con ruta absoluta:
+
+   ```text
+   C:\ruta\completa\a\hyper_api\localenv\Scripts\activate.bat
+   ```
+
+   **Ubuntu (Linux) y macOS** — Bash o terminal estándar:
 
    ```text
    source localenv/bin/activate
    ```
+
+   Para desactivarlo en cualquier sistema: `deactivate`.
 
 3. **Instalar dependencias** (puede tardar según red y disco):
 
@@ -54,9 +85,9 @@ API REST construida con **FastAPI**, **SQLAlchemy 2**, **Alembic** y **PostgreSQ
    pip install -r requirements.txt
    ```
 
-4. **Variables de entorno:** copia `.env.example` a `.env` y ajusta al menos `DATABASE_URL`, `SECRET_KEY` y, si aplica, `CORS_ORIGINS`.
+4. **Variables de entorno:** copia `.env.example` a `.env` y configura las variables **`DB_*`** (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, y opcionalmente `DB_DRIVER`). La URL de SQLAlchemy se arma en código (`Settings.database_url`). Ajusta también `SECRET_KEY` y, si aplica, `CORS_ORIGINS`. Si antes usabas `DATABASE_URL` en un solo valor, elimínala y reparte los datos en estas variables.
 
-5. **Crear la base de datos** en PostgreSQL (usuario, contraseña y nombre acordes con `DATABASE_URL`).
+5. **Crear la base de datos** en PostgreSQL con el mismo nombre, usuario y contraseña que definiste en `DB_NAME`, `DB_USER` y `DB_PASSWORD`.
 
 6. **Migraciones** (requiere `.env` válido y dependencias instaladas):
 
@@ -71,6 +102,16 @@ API REST construida con **FastAPI**, **SQLAlchemy 2**, **Alembic** y **PostgreSQ
    ```
 
    Comprueba `GET http://127.0.0.1:8000/health`.
+
+### Autenticación (resumen)
+
+- **Guía paso a paso con requests listos para copiar:** [docs/primer-acceso-api.md](docs/primer-acceso-api.md).
+- Esquema de tablas: [docs/tables-auth-permissions.md](docs/tables-auth-permissions.md).
+- `POST /api/v1/auth/register` — JSON con `email`, `username`, `password` (registro; endurecer en producción).
+- `POST /api/v1/auth/token` — formulario OAuth2 (`username` puede ser email o nombre de usuario, `password`).
+- `GET /api/v1/auth/me` — cabecera `Authorization: Bearer <token>`.
+
+Los roles y permisos se asignan en base de datos (o futuros endpoints admin); el token JWT solo incluye el `sub` (id de usuario).
 
 ### Logs en local
 

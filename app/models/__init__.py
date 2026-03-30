@@ -1,1 +1,3 @@
-# Importar aquí los modelos ORM para que Alembic los registre en Base.metadata.
+from app.models.rbac import Permission, Role, User
+
+__all__ = ["Permission", "Role", "User"]
